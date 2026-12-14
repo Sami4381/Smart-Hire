@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import skill_chips %}
+{% block title %}Find jobs{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Open roles</h1>
+    <p class="text-secondary mb-0">Apply with your PDF or DOCX resume and get AI feedback on your fit.</p>
+  </div>
+  <form class="d-flex gap-2" role="search">
+    <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Title, company, city or skill" aria-label="Search jobs">
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+
+{% if not jobs %}
+  <div class="text-center text-secondary py-5 bg-white rounded-3 border">
+    <i class="bi bi-briefcase fs-1"></i>
+    <p class="mt-2 mb-0">{% if search %}No open jobs match “{{ search }}”.{% else %}No open jobs yet. Check back soon.{% endif %}</p>
+  </div>
+{% else %}
+<div class="row g-3">
+  {% for job in jobs %}
+  <div class="col-md-6 col-xl-4">
+    <a class="card h-100 border-0 shadow-sm text-decoration-none job-card" href="{{ url_for('jobs.detail', job_id=job.job_id) }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between gap-2">
+          <h2 class="h5 mb-1 text-body">{{ job.title }}</h2>
+          {% if job.my_application %}<span class="badge text-bg-success align-self-start"><i class="bi bi-check2"></i> Applied</span>{% endif %}
+        </div>
+        <p class="small text-secondary mb-2">
+          {{ job.company or job.recruiter_name }}{% if job.location %} · {{ job.location }}{% endif %} · {{ job.min_experience }}+ yrs
+        </p>
+        <p class="small text-body-secondary mb-3 clamp-3">{{ job.description }}</p>
+        <div>{{ skill_chips(skills[job.job_id], limit=5) }}</div>
+      </div>
+      <div class="card-footer bg-transparent small text-secondary">Posted {{ job.created_at|date }}</div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

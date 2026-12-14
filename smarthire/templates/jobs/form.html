@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ 'Edit job' if job else 'Post a job' }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <a class="small" href="{{ url_for('applications.ranked', job_id=job.job_id) if job else url_for('jobs.manage') }}"><i class="bi bi-arrow-left"></i> Back</a>
+    <div class="card border-0 shadow-sm mt-2">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4">{{ 'Edit job' if job else 'Post a new job' }}</h1>
+        <form method="post" novalidate>
+          {{ csrf() }}
+          <div class="mb-3">
+            <label class="form-label" for="title">Job title</label>
+            <input class="form-control" id="title" name="title" value="{{ form.title }}" maxlength="150" required>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-5">
+              <label class="form-label" for="company">Company / society</label>
+              <input class="form-control" id="company" name="company" value="{{ form.company or '' }}" maxlength="150">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="location">Location</label>
+              <input class="form-control" id="location" name="location" value="{{ form.location or '' }}" maxlength="150" placeholder="e.g. Lahore or Remote">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="min_experience">Min. experience (yrs)</label>
+              <input class="form-control" id="min_experience" name="min_experience" type="number" min="0" max="50" value="{{ form.min_experience }}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="skills">Required skills</label>
+            <input class="form-control" id="skills" name="skills" value="{{ form.skills }}" placeholder="Python, Flask, SQL, Git" required>
+            <div class="form-text">Separate skills with commas. The AI scores candidates against these.</div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="description">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="8" required
+                      placeholder="Responsibilities, must-have and nice-to-have requirements…">{{ form.description }}</textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">{{ 'Save changes' if job else 'Post job' }}</button>
+            <a class="btn btn-light" href="{{ url_for('jobs.manage') }}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

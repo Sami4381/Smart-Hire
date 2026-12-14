@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score_badge, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <span class="small text-secondary">{{ g.user.full_name }}</span>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [('Open jobs', (totals.open_jobs or 0) ~ ' / ' ~ (totals.jobs or 0), 'bi-briefcase'), ('Applications', totals.applications or 0, 'bi-people'), ('Average match score', totals.average_score|score, 'bi-graph-up'), ('Shortlisted', totals.shortlisted or 0, 'bi-star')] %}
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <div class="small text-secondary"><i class="bi {{ icon }}"></i> {{ label }}</div>
+      <div class="fs-3 fw-semibold">{{ value }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not per_job %}
+  <div class="text-center text-secondary py-5 bg-white rounded-3 border">
+    <i class="bi bi-bar-chart fs-1"></i>
+    <p class="mt-2">Post a job to start seeing statistics.</p>
+    <a class="btn btn-primary" href="{{ url_for('jobs.create') }}">Post a job</a>
+  </div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+      <h2 class="h5">Applications per job</h2>
+      <canvas id="perJobChart" height="220" aria-label="Applications per job" role="img"></canvas>
+      <table class="table table-sm small mt-3 mb-0">
+        <thead><tr><th>Job</th><th class="text-center">Applications</th><th class="text-center">Shortlisted</th><th class="text-center">Avg score</th></tr></thead>
+        <tbody>
+        {% for j in per_job %}
+          <tr><td><a href="{{ url_for('applications.ranked', job_id=j.job_id) }}">{{ j.title }}</a>{% if j.status == 'Closed' %} <span class="badge text-bg-secondary">Closed</span>{% endif %}</td>
+              <td class="text-center">{{ j.applications }}</td><td class="text-center">{{ j.shortlisted or 0 }}</td><td class="text-center">{{ score_badge(j.average_score) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+  <div class="col-lg-5 d-grid gap-4 align-content-start">
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+      <h2 class="h5">Most common candidate skills</h2>
+      {% if top_skills %}
+        {% set max_count = top_skills[0].candidates %}
+        {% for s in top_skills %}
+        <div class="d-flex align-items-center gap-2 mb-2 small">
+          <span class="skill-label text-truncate">{{ s.skill_name }}</span>
+          <div class="progress flex-grow-1" role="progressbar" aria-label="{{ s.skill_name }}" aria-valuenow="{{ s.candidates }}" aria-valuemin="0" aria-valuemax="{{ max_count }}">
+            <div class="progress-bar" style="width: {{ (100 * s.candidates / max_count)|round }}%"></div>
+          </div>
+          <span class="text-secondary">{{ s.candidates }}</span>
+        </div>
+        {% endfor %}
+      {% else %}<p class="small text-secondary mb-0">Skills appear once resumes are analysed.</p>{% endif %}
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+      <h2 class="h5">Latest applications</h2>
+      {% if recent %}
+      <ul class="list-unstyled mb-0">
+        {% for r in recent %}
+        <li class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+          <div><a href="{{ url_for('applications.candidate', application_id=r.application_id) }}">{{ r.full_name }}</a><div class="text-secondary">{{ r.title }} · {{ r.applied_at|date }}</div></div>
+          <div class="d-flex gap-2 align-items-center">{{ score_badge(r.match_score) }} {{ status_badge(r.status) }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="small text-secondary mb-0">No applications yet.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if per_job %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const perJob = {{ per_job|map(attribute='title')|list|tojson }};
+  const counts = {{ per_job|map(attribute='applications')|list|tojson }};
+  new Chart(document.getElementById('perJobChart'), {
+    type: 'bar',
+    data: { labels: perJob, datasets: [{ label: 'Applications', data: counts, backgroundColor: '#0d6efd', borderRadius: 4 }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, score_badge %}
+{% block title %}My jobs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">My job postings</h1>
+  <a class="btn btn-primary" href="{{ url_for('jobs.create') }}"><i class="bi bi-plus-lg"></i> Post a job</a>
+</div>
+{% if not jobs %}
+  <div class="text-center text-secondary py-5 bg-white rounded-3 border">
+    <i class="bi bi-briefcase fs-1"></i>
+    <p class="mt-2">You have not posted any jobs yet.</p>
+    <a class="btn btn-primary" href="{{ url_for('jobs.create') }}">Post your first job</a>
+  </div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Job</th><th>Status</th><th class="text-center">Applicants</th><th class="text-center">Shortlisted</th><th class="text-center">Avg score</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for job in jobs %}
+        <tr>
+          <td>
+            <a class="fw-semibold" href="{{ url_for('applications.ranked', job_id=job.job_id) }}">{{ job.title }}</a>
+            <div class="small text-secondary">{{ job.company or '' }}{% if job.location %} · {{ job.location }}{% endif %} · posted {{ job.created_at|date }}</div>
+          </td>
+          <td><span class="badge text-bg-{{ 'success' if job.status == 'Open' else 'secondary' }}">{{ job.status }}</span></td>
+          <td class="text-center">{{ job.applications }}</td>
+          <td class="text-center">{{ job.shortlisted or 0 }}</td>
+          <td class="text-center">{{ score_badge(job.average_score) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('applications.ranked', job_id=job.job_id) }}">Applicants</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('jobs.edit', job_id=job.job_id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('jobs.toggle_status', job_id=job.job_id) }}">
+              {{ csrf() }}<input type="hidden" name="next" value="{{ url_for('jobs.manage') }}">
+              <button class="btn btn-sm btn-outline-secondary" type="submit" title="{{ 'Close' if job.status == 'Open' else 'Reopen' }}">
+                <i class="bi {{ 'bi-lock' if job.status == 'Open' else 'bi-unlock' }}"></i>
+              </button>
+            </form>
+            <form class="d-inline" method="post" action="{{ url_for('jobs.delete', job_id=job.job_id) }}"
+                  data-confirm="Delete “{{ job.title }}” and all its applications?">
+              {{ csrf() }}
+              <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

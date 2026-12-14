@@ -1,0 +1,45 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro score_badge(score, size='') %}
+  {% if score is none %}
+    <span class="badge text-bg-light border score-badge {{ size }}">—</span>
+  {% else %}
+    {% set tone = 'success' if score >= 75 else ('warning' if score >= 50 else 'danger') %}
+    <span class="badge text-bg-{{ tone }} score-badge {{ size }}">{{ score|score }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro status_badge(status) %}
+  {% set tones = {'Pending': 'secondary', 'Shortlisted': 'success', 'Rejected': 'danger', 'On Hold': 'warning'} %}
+  <span class="badge text-bg-{{ tones.get(status, 'secondary') }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro analysis_badge(application) %}
+  {% set s = application.analysis_status %}
+  {% if s in ('queued', 'running') %}
+    <span class="badge text-bg-info" data-poll-url="{{ url_for('applications.analysis_status', application_id=application.application_id) }}" data-status="{{ s }}">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Analysing
+    </span>
+  {% elif s == 'pending' %}
+    <span class="badge text-bg-warning" title="{{ application.analysis_error or '' }}"><i class="bi bi-hourglass-split"></i> Waiting for AI</span>
+  {% elif s == 'failed' %}
+    <span class="badge text-bg-danger" title="{{ application.analysis_error or '' }}"><i class="bi bi-exclamation-triangle"></i> Analysis failed</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro skill_chips(skills, tone='primary', limit=None) %}
+  {% set shown = skills[:limit] if limit else skills %}
+  {% for s in shown %}<span class="badge rounded-pill text-bg-{{ tone }} bg-opacity-10 text-{{ tone }}-emphasis border border-{{ tone }}-subtle me-1 mb-1">{{ s }}</span>{% endfor %}
+  {% if limit and skills|length > limit %}<span class="small text-secondary">+{{ skills|length - limit }}</span>{% endif %}
+{% endmacro %}
+
+{% macro pagination(page, pages, endpoint, url_args={}) %}
+  {% if pages > 1 %}
+  <nav aria-label="Pages"><ul class="pagination pagination-sm justify-content-center mb-0">
+    {% for p in range(1, pages + 1) %}
+      {% set args = dict(request.args) %}{% set _ = args.update(url_args) %}{% set _ = args.update({'page': p}) %}
+      <li class="page-item {% if p == page %}active{% endif %}"><a class="page-link" href="{{ url_for(endpoint, **args) }}">{{ p }}</a></li>
+    {% endfor %}
+  </ul></nav>
+  {% endif %}
+{% endmacro %}

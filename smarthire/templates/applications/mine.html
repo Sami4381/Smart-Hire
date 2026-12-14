@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score_badge, status_badge, analysis_badge %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">My applications</h1>
+{% if not applications %}
+  <div class="text-center text-secondary py-5 bg-white rounded-3 border">
+    <i class="bi bi-file-earmark-person fs-1"></i>
+    <p class="mt-2">You have not applied for any jobs yet.</p>
+    <a class="btn btn-primary" href="{{ url_for('jobs.browse') }}">Browse open jobs</a>
+  </div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light"><tr><th>Job</th><th>Applied</th><th class="text-center">Match score</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for a in applications %}
+        <tr>
+          <td><span class="fw-semibold">{{ a.title }}</span><div class="small text-secondary">{{ a.company or '' }}</div></td>
+          <td class="small">{{ a.applied_at|date }}</td>
+          <td class="text-center">{% if a.analysis_status == 'completed' %}{{ score_badge(a.match_score) }}{% else %}{{ analysis_badge(a) }}{% endif %}</td>
+          <td>{{ status_badge(a.status) }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('jobs.detail', job_id=a.job_id) }}">Details &amp; feedback</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-secondary mt-3">You get an email whenever the recruiter shortlists, rejects or holds your application.</p>
+{% endif %}
+{% endblock %}

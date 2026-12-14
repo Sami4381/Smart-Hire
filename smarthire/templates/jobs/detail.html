@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, skill_chips, score_badge, status_badge, analysis_badge %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('jobs.browse') }}"><i class="bi bi-arrow-left"></i> All jobs</a>
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <h1 class="h3 mb-1">{{ job.title }}</h1>
+            <p class="text-secondary mb-0">{{ job.company or job.recruiter_name }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+          </div>
+          <span class="badge text-bg-{{ 'success' if job.status == 'Open' else 'secondary' }}">{{ job.status }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-4 my-3 small">
+          <div><i class="bi bi-clock-history text-primary"></i> {{ job.min_experience }}+ years experience</div>
+          <div><i class="bi bi-calendar3 text-primary"></i> Posted {{ job.created_at|date }}</div>
+        </div>
+        <h2 class="h6 text-uppercase text-secondary">Required skills</h2>
+        <div class="mb-3">{{ skill_chips(skills) }}</div>
+        <h2 class="h6 text-uppercase text-secondary">Description</h2>
+        <p class="mb-0 pre-line">{{ job.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-grid gap-4 align-content-start">
+    {% if not application %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="h5"><i class="bi bi-upload text-primary"></i> Apply for this job</h2>
+        <form method="post" action="{{ url_for('applications.apply', job_id=job.job_id) }}" enctype="multipart/form-data" data-loading>
+          {{ csrf() }}
+          <div class="mb-3">
+            <label class="form-label" for="resume">Resume (PDF or DOCX, up to {{ config.MAX_RESUME_MB }} MB)</label>
+            <input class="form-control" id="resume" name="resume" type="file" accept=".pdf,.docx" required
+                   data-max-mb="{{ config.MAX_RESUME_MB }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="cover_letter">Cover note <span class="text-secondary">(optional)</span></label>
+            <textarea class="form-control" id="cover_letter" name="cover_letter" rows="3" maxlength="5000"></textarea>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" data-loading-text="Uploading and analysing your resume…">
+            Submit application
+          </button>
+          <p class="form-text mb-0 mt-2">Only the text of your resume is sent to the AI service for analysis.</p>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Your application</h2>
+          {{ status_badge(application.status) }}
+        </div>
+        {% if application.analysis_status == 'completed' %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {{ score_badge(application.match_score, 'fs-4') }}
+            <div class="small text-secondary">AI match score out of 100.<br>Applied {{ application.applied_at|date }}</div>
+          </div>
+          <p class="small">{{ application.score_justification }}</p>
+          <h3 class="h6 text-success">Matched skills</h3>
+          <div class="mb-2">{{ skill_chips(application.matched_skills|fromjson, 'success') }}{% if not application.matched_skills|fromjson %}<span class="small text-secondary">None found.</span>{% endif %}</div>
+          <h3 class="h6 text-danger">Missing skills</h3>
+          <div>{{ skill_chips(application.missing_skills|fromjson, 'danger') }}{% if not application.missing_skills|fromjson %}<span class="small text-secondary">None found.</span>{% endif %}</div>
+        {% else %}
+          <p class="mb-1">{{ analysis_badge(application) }}</p>
+          <p class="small text-secondary mb-0">
+            {% if application.analysis_status == 'pending' %}The AI service is busy. Your application is saved and will be analysed automatically.
+            {% elif application.analysis_status == 'failed' %}We could not analyse this resume. The recruiter can still review it.
+            {% else %}This takes about 20 seconds. The page refreshes by itself.{% endif %}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if application.analysis_status == 'completed' %}
+    <div class="card border-0 shadow-sm" id="feedback">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h5 mb-0"><i class="bi bi-lightbulb text-primary"></i> Resume feedback</h2>
+          <form method="post" action="{{ url_for('ai.generate_feedback', application_id=application.application_id) }}" data-loading>
+            {{ csrf() }}
+            <button class="btn btn-sm btn-outline-primary" type="submit" data-loading-text="Thinking…">
+              {{ 'Refresh' if feedback else 'Get AI feedback' }}
+            </button>
+          </form>
+        </div>
+        {% if feedback %}
+          <h3 class="h6 text-success mt-3">What works</h3>
+          <ul class="small">{% for s in feedback.strengths|fromjson %}<li>{{ s }}</li>{% endfor %}</ul>
+          <h3 class="h6 text-primary">How to improve it for this job</h3>
+          <ul class="small mb-0">{% for s in feedback.improvements|fromjson %}<li>{{ s }}</li>{% endfor %}</ul>
+        {% else %}
+          <p class="small text-secondary mb-0">Get concrete suggestions to improve your resume for this role.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

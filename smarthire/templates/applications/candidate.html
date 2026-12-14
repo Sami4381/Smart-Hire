@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, score_badge, status_badge, analysis_badge, skill_chips %}
+{% block title %}{{ a.parsed_name or a.full_name }}{% endblock %}
+{% block content %}
+<a class="small" href="{{ url_for('applications.ranked', job_id=a.job_id) }}"><i class="bi bi-arrow-left"></i> Applicants for {{ a.title }}</a>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-1 mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ a.parsed_name or a.full_name }} {{ status_badge(a.status) }}</h1>
+    <div class="small text-secondary">
+      {{ a.parsed_email or a.email }}{% if a.parsed_phone %} · {{ a.parsed_phone }}{% endif %} · applied {{ a.applied_at|date }}
+      {% if a.ai_provider %} · scored by {{ a.ai_provider|capitalize }}{% endif %}
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for value, tone, label in [('Shortlisted', 'success', 'Shortlist'), ('On Hold', 'warning', 'Put on hold'), ('Rejected', 'danger', 'Reject')] %}
+    <form method="post" action="{{ url_for('applications.update_status', application_id=a.application_id) }}">
+      {{ csrf() }}<input type="hidden" name="status" value="{{ value }}">
+      <button class="btn {{ 'btn-' ~ tone if a.status == value else 'btn-outline-' ~ tone }}" type="submit">{{ label }}</button>
+    </form>
+    {% endfor %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('applications.download_resume', application_id=a.application_id) }}"><i class="bi bi-download"></i> Resume</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7 d-grid gap-4 align-content-start">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0"><i class="bi bi-stars text-primary"></i> AI match analysis</h2>
+          <form method="post" action="{{ url_for('applications.reanalyze', application_id=a.application_id) }}" data-loading>
+            {{ csrf() }}
+            <button class="btn btn-sm btn-link" type="submit" data-loading-text="Analysing…"><i class="bi bi-arrow-repeat"></i> Re-analyse</button>
+          </form>
+        </div>
+        {% if a.analysis_status == 'completed' %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            {{ score_badge(a.match_score, 'fs-2') }}
+            <div class="small text-secondary">Match score out of 100{% if a.experience_verdict %}<br>Experience: <strong>{{ a.experience_verdict }}</strong> the {{ a.min_experience }}+ year requirement{% endif %}</div>
+          </div>
+          <h3 class="h6 text-uppercase text-secondary">Justification</h3>
+          <p>{{ a.score_justification }}</p>
+          <div class="row g-3">
+            <div class="col-md-6"><h3 class="h6 text-success">Matched skills</h3>{{ skill_chips(matched, 'success') }}{% if not matched %}<span class="small text-secondary">None</span>{% endif %}</div>
+            <div class="col-md-6"><h3 class="h6 text-danger">Missing skills</h3>{{ skill_chips(missing, 'danger') }}{% if not missing %}<span class="small text-secondary">None</span>{% endif %}</div>
+          </div>
+          <p class="small text-secondary mt-3 mb-0"><i class="bi bi-shield-check"></i> The AI was told to ignore name, gender, age and other personal details. Use the score as a recommendation; the decision is yours.</p>
+        {% else %}
+          <p>{{ analysis_badge(a) }}</p>
+          {% if a.analysis_error %}<p class="small text-secondary mb-0">{{ a.analysis_error }}</p>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" id="questions">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0"><i class="bi bi-chat-square-text text-primary"></i> Interview questions</h2>
+          {% if a.analysis_status == 'completed' %}
+          <form method="post" action="{{ url_for('ai.generate_questions', application_id=a.application_id) }}" data-loading>
+            {{ csrf() }}
+            <button class="btn btn-sm btn-primary" type="submit" data-loading-text="Writing questions…">{{ 'Regenerate' if questions else 'Generate questions' }}</button>
+          </form>
+          {% endif %}
+        </div>
+        {% if questions %}
+          {% for category in ['Technical', 'Behavioral'] %}
+            {% set items = questions|selectattr('category', 'equalto', category)|list %}
+            {% if items %}
+            <h3 class="h6 text-uppercase text-secondary mt-2">{{ category }}</h3>
+            <ol class="mb-3">
+              {% for q in items %}<li class="mb-2">{{ q.question_text }}{% if q.rationale %}<div class="small text-secondary">{{ q.rationale }}</div>{% endif %}</li>{% endfor %}
+            </ol>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <p class="small text-secondary mb-0">Generate tailored technical and behavioral questions from this candidate's matched skills and gaps.{% if a.status != 'Shortlisted' %} Usually done after shortlisting.{% endif %}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5 d-grid gap-4 align-content-start">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-3"><i class="bi bi-person-vcard text-primary"></i> Parsed resume</h2>
+        <dl class="row small mb-3">
+          <dt class="col-5">Experience</dt><dd class="col-7">{{ '%.1f years'|format(a.experience_years) if a.experience_years is not none else '—' }}</dd>
+          <dt class="col-5">File</dt><dd class="col-7 text-break">{{ a.original_filename }}</dd>
+        </dl>
+        <h3 class="h6 text-uppercase text-secondary">Skills</h3>
+        <div class="mb-3">{{ skill_chips(skills, 'secondary') }}{% if not skills %}<span class="small text-secondary">Not parsed yet</span>{% endif %}</div>
+        {% if parsed.education %}
+        <h3 class="h6 text-uppercase text-secondary">Education</h3>
+        <ul class="small">{% for e in parsed.education %}<li><strong>{{ e.degree }}</strong>{% if e.institution %}, {{ e.institution }}{% endif %}{% if e.year %} ({{ e.year }}){% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if parsed.experience %}
+        <h3 class="h6 text-uppercase text-secondary">Experience</h3>
+        <ul class="small">{% for e in parsed.experience %}<li><strong>{{ e.title }}</strong>{% if e.company %} at {{ e.company }}{% endif %}{% if e.start or e.end %} <span class="text-secondary">({{ e.start or '?' }} – {{ e.end or 'present' }})</span>{% endif %}{% if e.summary %}<div class="text-secondary">{{ e.summary }}</div>{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if parsed.projects %}
+        <h3 class="h6 text-uppercase text-secondary">Projects</h3>
+        <ul class="small mb-0">{% for p in parsed.projects %}<li><strong>{{ p.name }}</strong>{% if p.description %}: {{ p.description }}{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </div>
+    {% if a.cover_letter %}
+    <div class="card border-0 shadow-sm"><div class="card-body p-4">
+      <h2 class="h5 mb-2">Cover note</h2>
+      <p class="small mb-0 pre-line">{{ a.cover_letter }}</p>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

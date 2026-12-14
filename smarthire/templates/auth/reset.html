@@ -1,0 +1,18 @@
+{% extends "auth/_auth_layout.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Choose a new password{% endblock %}
+{% block card %}
+<h1 class="h4 mb-3">Choose a new password</h1>
+<form method="post" novalidate>
+  {{ csrf() }}
+  <div class="mb-3">
+    <label class="form-label" for="password">New password</label>
+    <input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="confirm_password">Confirm new password</label>
+    <input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">Save password</button>
+</form>
+{% endblock %}

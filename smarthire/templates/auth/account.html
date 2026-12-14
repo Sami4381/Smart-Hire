@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7 d-grid gap-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-3">Your account</h1>
+        <dl class="row mb-4">
+          <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ g.user.email }}</dd>
+          <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{{ g.user.role }}</dd>
+          <dt class="col-sm-3">Member since</dt><dd class="col-sm-9">{{ g.user.created_at|date }}</dd>
+        </dl>
+        <form method="post" class="row g-2 align-items-end">
+          {{ csrf() }}
+          <div class="col-sm-8">
+            <label class="form-label" for="full_name">Full name</label>
+            <input class="form-control" id="full_name" name="full_name" value="{{ g.user.full_name }}" required>
+          </div>
+          <div class="col-sm-4"><button class="btn btn-primary w-100" type="submit">Save</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card border-danger-subtle shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="h5 text-danger">Delete account</h2>
+        <p class="text-secondary">
+          {% if g.user.role == 'Applicant' %}This permanently deletes your account, your uploaded resumes and all your applications.
+          {% else %}This permanently deletes your account, all your job postings and their applications.{% endif %}
+        </p>
+        <form method="post" action="{{ url_for('auth.delete_account') }}" class="row g-2 align-items-end"
+              data-confirm="Delete your account and all your data? This cannot be undone.">
+          {{ csrf() }}
+          <div class="col-sm-8">
+            <label class="form-label" for="password">Confirm with your password</label>
+            <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="col-sm-4"><button class="btn btn-outline-danger w-100" type="submit">Delete everything</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
