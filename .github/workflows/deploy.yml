@@ -1,0 +1,53 @@
+# CI/CD: every push to main runs the test suite, and only if it passes
+# uploads the app to PythonAnywhere and reloads the website.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # lets you re-run a deploy from the Actions tab
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false # never stop a deploy halfway
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"] # NFR-09: Python 3.10 or later
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  deploy:
+    name: Deploy to PythonAnywhere
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # to see whether requirements.txt changed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Upload files and reload the web app
+        env:
+          PA_USERNAME: ${{ secrets.PA_USERNAME }}
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PA_HOST: ${{ vars.PA_HOST }}         # optional, default www.pythonanywhere.com
+          PA_APP_DIR: ${{ vars.PA_APP_DIR }}   # optional, default /home/<username>/smarthire
+          PA_DOMAIN: ${{ vars.PA_DOMAIN }}     # optional, default <username>.pythonanywhere.com
+        run: python scripts/deploy_pythonanywhere.py

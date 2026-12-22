@@ -116,6 +116,26 @@ Free-tier notes for the report's limitations section:
 - **Analyse now** handles 5 pending applications per click.
 - You must log in about once every three months and click **Run until 3 months from today** to keep the site running.
 
+## Automatic deployment (CI/CD)
+
+`.github/workflows/deploy.yml` runs on every push to `main`:
+
+1. **Test:** the pytest suite runs on Python 3.10 and 3.12.
+2. **Deploy:** only if every test passes, `scripts/deploy_pythonanywhere.py` uploads the app files through the PythonAnywhere API and reloads the website. `.env`, the database and uploaded resumes on PythonAnywhere are never touched.
+
+One-time setup:
+
+1. Do the first deployment by hand (the steps above), so the virtualenv, `.env` and web app exist.
+2. On PythonAnywhere, open **Account → API Token** and create a token.
+3. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add two repository secrets:
+   - `PA_USERNAME`: your PythonAnywhere user name.
+   - `PA_API_TOKEN`: the token from step 2.
+4. Optional repository **variables**: `PA_HOST` (`eu.pythonanywhere.com` for an EU account), `PA_APP_DIR` (if the code is not in `/home/<username>/smarthire`), and `PA_DOMAIN` (for a custom domain).
+
+After this, `git push` deploys automatically. Watch it in the repo's **Actions** tab.
+
+If `requirements.txt` changes, the workflow shows a warning. Then run `pip install -r requirements.txt` once in a PythonAnywhere Bash console with the virtualenv active, and click **Reload**. Do not `git pull` on PythonAnywhere once automatic deploys are on, because the uploaded files would conflict with it.
+
 ## Requirements mapping
 
 | Requirement | Where |
