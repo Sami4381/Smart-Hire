@@ -2,11 +2,15 @@
 Flask>=3.0,<4
 python-dotenv>=1.0
 requests>=2.31
-PyMuPDF>=1.24          # PDF text extraction (pypdf below is the fallback)
-pypdf>=4.0
-python-docx>=1.1
+pypdf>=4.0             # PDF text extraction
+python-docx>=1.1       # DOCX text extraction
 reportlab>=4.0
 APScheduler>=3.10,<4   # only used when ENABLE_SCHEDULER=true (local PC)
+
+# Optional, on your PC only: `pip install PyMuPDF` gives slightly better PDF text
+# extraction and is used automatically when installed. It is left out here because
+# recent versions pull in large extras (onnxruntime) that exceed PythonAnywhere's
+# 512 MB free disk quota.
 
 # Development
 pytest>=8.0
