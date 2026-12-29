@@ -1,18 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row justify-content-center align-items-center g-5 py-lg-4">
-  <div class="col-lg-5 d-none d-lg-block">
-    <h1 class="display-6 fw-semibold">Screen resumes in minutes, not days.</h1>
-    <p class="lead text-secondary mt-3">SmartHire reads every resume, scores it against your job with a written justification, and gives you a ranked shortlist.</p>
-    <ul class="list-unstyled mt-4 d-grid gap-3">
-      <li class="d-flex gap-3"><i class="bi bi-stars fs-4 text-primary"></i><div><strong>Explainable match scores</strong><br><span class="text-secondary">0–100 with strengths and missing skills.</span></div></li>
-      <li class="d-flex gap-3"><i class="bi bi-chat-square-text fs-4 text-primary"></i><div><strong>Tailored interview questions</strong><br><span class="text-secondary">Technical and behavioral, per candidate.</span></div></li>
-      <li class="d-flex gap-3"><i class="bi bi-person-check fs-4 text-primary"></i><div><strong>You stay in control</strong><br><span class="text-secondary">The AI recommends; the recruiter decides.</span></div></li>
-    </ul>
-  </div>
-  <div class="col-md-8 col-lg-5">
-    <div class="card shadow-sm border-0">
-      <div class="card-body p-4 p-md-5">
+<div class="auth-shell card border-0 shadow-sm overflow-hidden mx-auto">
+  <div class="row g-0">
+    <aside class="col-lg-5 auth-brand d-none d-lg-flex flex-column justify-content-between p-5">
+      <div>
+        <span class="brand-mark brand-mark-light mb-4">S</span>
+        <h2 class="h3 fw-semibold lh-sm">Screen resumes in minutes, not days.</h2>
+        <p class="mt-3 mb-0 auth-brand-lead">SmartHire reads every resume, scores it against your job with a written justification and gives you a ranked shortlist.</p>
+      </div>
+      <ul class="list-unstyled d-grid gap-3 my-5">
+        <li class="d-flex gap-3"><i class="bi bi-stars fs-5"></i><div><strong>Explainable match scores</strong><br><span class="auth-brand-muted">0–100 with strengths and missing skills.</span></div></li>
+        <li class="d-flex gap-3"><i class="bi bi-chat-square-text fs-5"></i><div><strong>Tailored interview questions</strong><br><span class="auth-brand-muted">Technical and behavioral, per candidate.</span></div></li>
+        <li class="d-flex gap-3"><i class="bi bi-person-check fs-5"></i><div><strong>You stay in control</strong><br><span class="auth-brand-muted">The AI recommends; the recruiter decides.</span></div></li>
+      </ul>
+      <p class="small auth-brand-muted mb-0">Free for students, recruiters and placement offices.</p>
+    </aside>
+    <div class="col-lg-7">
+      <div class="p-4 p-sm-5">
         {% block card %}{% endblock %}
       </div>
     </div>

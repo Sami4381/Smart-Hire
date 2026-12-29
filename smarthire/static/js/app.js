@@ -55,4 +55,92 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }, 4000);
   }
+
+  // Show / hide password: <button data-toggle-password="input-id">
+  document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    if (!input) return;
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(show));
+      const label = show ? 'Hide password' : 'Show password';
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  });
+
+  // "Passwords match" hint under a confirm box: <input data-match="other-id">
+  document.querySelectorAll('input[data-match]').forEach((confirm) => {
+    const original = document.getElementById(confirm.dataset.match);
+    const hint = document.querySelector(`[data-match-hint="${confirm.id}"]`);
+    if (!original || !hint) return;
+    const update = () => {
+      if (!confirm.value) { hint.textContent = ''; return; }
+      const same = confirm.value === original.value;
+      hint.textContent = same ? '\u2713 Passwords match' : 'Passwords do not match yet';
+      hint.className = `small mt-n2 mb-3 match-hint ${same ? 'text-success' : 'text-danger'}`;
+    };
+    confirm.addEventListener('input', update);
+    original.addEventListener('input', update);
+  });
+
+  // Log in / Create account on one page, switched with an animation and no reload.
+  const auth = document.querySelector('[data-auth]');
+  if (auth) {
+    const panes = auth.querySelector('[data-auth-panes]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const paths = { login: '/login', register: '/register' };
+
+    const setInert = () => {
+      auth.querySelectorAll('[data-pane]').forEach((pane) => {
+        pane.inert = pane.dataset.pane !== auth.dataset.mode;
+      });
+      auth.querySelectorAll('.auth-tab').forEach((tab) => {
+        tab.setAttribute('aria-selected', String(tab.dataset.authTab === auth.dataset.mode));
+      });
+    };
+
+    const switchTo = (mode, focus) => {
+      if (mode === auth.dataset.mode) return;
+      const startHeight = panes.offsetHeight;
+      auth.dataset.mode = mode;
+      setInert();
+      if (!reduceMotion) {
+        const endHeight = panes.offsetHeight;
+        panes.style.height = `${startHeight}px`;
+        void panes.offsetHeight; // apply the start height before animating
+        panes.style.height = `${endHeight}px`;
+        const done = (event) => {
+          if (event.target !== panes || event.propertyName !== 'height') return;
+          panes.style.height = '';
+          panes.removeEventListener('transitionend', done);
+        };
+        panes.addEventListener('transitionend', done);
+      }
+      document.title = auth.dataset[mode === 'login' ? 'titleLogin' : 'titleRegister'];
+      history.replaceState(null, '', paths[mode]);
+      if (focus) {
+        const first = auth.querySelector(`[data-pane="${mode}"] input:not([type="hidden"]):not(.btn-check)`);
+        if (first) setTimeout(() => first.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+      }
+    };
+
+    auth.querySelectorAll('[data-auth-tab]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        switchTo(link.dataset.authTab, true);
+      });
+    });
+    // Arrow keys move between the two tabs (ARIA tab pattern).
+    auth.querySelector('[role="tablist"]').addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const next = auth.dataset.mode === 'login' ? 'register' : 'login';
+      switchTo(next, false);
+      auth.querySelector(`.auth-tab[data-auth-tab="${next}"]`).focus();
+    });
+    setInert();
+  }
 });

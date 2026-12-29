@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf %}
+{% from "_macros.html" import csrf, password_input %}
 {% block title %}Account{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
@@ -33,10 +33,9 @@
               data-confirm="Delete your account and all your data? This cannot be undone.">
           {{ csrf() }}
           <div class="col-sm-8">
-            <label class="form-label" for="password">Confirm with your password</label>
-            <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+            {{ password_input('delete-password', 'password', 'Confirm with your password', 'current-password') }}
           </div>
-          <div class="col-sm-4"><button class="btn btn-outline-danger w-100" type="submit">Delete everything</button></div>
+          <div class="col-sm-4 mb-3"><button class="btn btn-outline-danger w-100" type="submit">Delete everything</button></div>
         </form>
       </div>
     </div>

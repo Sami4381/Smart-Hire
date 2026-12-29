@@ -16,5 +16,115 @@
 .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pre-line { white-space: pre-line; }
 .skill-label { width: 8rem; flex-shrink: 0; }
-.role-card { line-height: 1.3; }
 .table td, .table th { vertical-align: middle; }
+
+/* ---------------------------------------------------------------- auth: one page, two panels */
+.auth-shell { max-width: 1040px; border-radius: 1rem; }
+.auth-brand {
+  color: #fff;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(255, 255, 255, .18), transparent 40%),
+    linear-gradient(145deg, #0d6efd 0%, #4f46e5 55%, #6f42c1 100%);
+}
+.auth-brand h2 { color: #fff; }
+.auth-brand-lead { color: rgba(255, 255, 255, .88); }
+.auth-brand-muted { color: rgba(255, 255, 255, .72); }
+.brand-mark-light { background: rgba(255, 255, 255, .2); width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
+
+/* Segmented switch with a sliding indicator */
+.auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+}
+.auth-tabs-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--bs-body-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+}
+.auth-switcher[data-mode="register"] .auth-tabs-indicator { transform: translateX(100%); }
+.auth-tab {
+  position: relative;
+  z-index: 1;
+  padding: .55rem 1rem;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+  transition: color .25s ease;
+}
+.auth-tab:hover { color: var(--bs-body-color); }
+.auth-tab[aria-selected="true"] { color: var(--bs-primary); }
+.auth-tab:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+
+/* Panels: the active one sits in the flow; the other is stacked on top, faded and shifted */
+.auth-panes { position: relative; overflow: hidden; margin: -6px; padding: 6px; transition: height .35s cubic-bezier(.4, 0, .2, 1); }
+.auth-pane { transition: opacity .3s ease, transform .35s cubic-bezier(.4, 0, .2, 1), visibility 0s; }
+.auth-switcher[data-mode="login"] [data-pane="register"],
+.auth-switcher[data-mode="register"] [data-pane="login"] {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .35s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .35s;
+}
+.auth-switcher[data-mode="register"] [data-pane="login"] { transform: translateX(-40px); }
+.auth-switcher[data-mode="login"] [data-pane="register"] { transform: translateX(40px); }
+
+/* Role choice */
+.role-card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: .75rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.role-card:hover { border-color: var(--bs-primary-border-subtle); }
+.btn-check:checked + .role-card {
+  border-color: var(--bs-primary);
+  background: var(--bs-primary-bg-subtle);
+  box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+}
+.btn-check:checked + .role-card .bi { color: var(--bs-primary); }
+.btn-check:focus-visible + .role-card { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+
+/* Password show/hide */
+.password-group .form-control { border-right: 0; }
+.password-toggle {
+  display: inline-flex;
+  align-items: center;
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-left: 0;
+  background: var(--bs-body-bg);
+  color: var(--bs-secondary-color);
+}
+.password-toggle:hover, .password-toggle:focus-visible { color: var(--bs-primary); background: var(--bs-body-bg); }
+.password-group:focus-within .form-control,
+.password-group:focus-within .password-toggle { border-color: #86b7fe; }
+.password-group:focus-within { border-radius: var(--bs-border-radius); box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }
+.password-group .form-control:focus { box-shadow: none; }
+.password-toggle .icon-eye-off,
+.password-toggle[aria-pressed="true"] .icon-eye { display: none; }
+.password-toggle[aria-pressed="true"] .icon-eye-off { display: inline; }
+.match-hint:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-tabs-indicator, .auth-panes, .auth-pane, .auth-switcher [data-pane] { transition: none !important; }
+}

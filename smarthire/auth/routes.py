@@ -24,6 +24,13 @@ from ..services.storage import delete_resume_files_for_user
 bp = Blueprint("auth", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+BLANK_REGISTER = {"full_name": "", "email": "", "role": APPLICANT}
+
+
+def _auth_page(mode: str, email: str = "", form: dict | None = None, status: int = 200):
+    """Login and registration share one page; `mode` decides which panel shows first."""
+    return render_template("auth/auth.html", mode=mode, email=email,
+                           form=form or BLANK_REGISTER), status
 
 
 def _validate_password(password: str, confirm: str) -> str | None:
@@ -40,7 +47,7 @@ def _validate_password(password: str, confirm: str) -> str | None:
 def register():
     if g.user:
         return redirect(url_for("index"))
-    form = {"full_name": "", "email": "", "role": APPLICANT}
+    form = dict(BLANK_REGISTER)
     if request.method == "POST":
         form = {
             "full_name": request.form.get("full_name", "").strip(),
@@ -68,7 +75,7 @@ def register():
             flash(f"Welcome to SmartHire, {form['full_name']}!", "success")
             return redirect(url_for("index"))
         flash(error, "danger")
-    return render_template("auth/register.html", form=form)
+    return _auth_page("register", form=form)
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -82,7 +89,7 @@ def login():
         key = f"login:{request.remote_addr}"
         if not limiter.hit(key, current_app.config["LOGIN_ATTEMPTS_PER_MINUTE"]):
             flash("Too many login attempts. Please wait a minute and try again.", "danger")
-            return render_template("auth/login.html", email=email), 429
+            return _auth_page("login", email=email, status=429)
         user = query("SELECT * FROM users WHERE email = ?", (email,), one=True)
         if user is None or not verify_password(user["password_hash"], password):
             flash("Incorrect email or password.", "danger")
@@ -92,7 +99,7 @@ def login():
             login_user(user)
             flash(f"Welcome back, {user['full_name']}.", "success")
             return redirect(safe_next(request.args.get("next"), url_for("index")))
-    return render_template("auth/login.html", email=email)
+    return _auth_page("login", email=email)
 
 
 @bp.route("/logout", methods=["POST"])

@@ -143,3 +143,20 @@ def test_delete_account_removes_resume_files(app, client, with_ai):
 
         assert query("SELECT COUNT(*) FROM applications", one=True)[0] == 0
         assert query("SELECT COUNT(*) FROM resumes", one=True)[0] == 0
+
+
+def test_login_and_register_share_one_page(client):
+    for url, mode in (("/login", "login"), ("/register", "register")):
+        page = client.get(url).data.decode()
+        assert f'data-mode="{mode}"' in page
+        assert 'id="pane-login"' in page and 'id="pane-register"' in page
+        assert page.count('data-toggle-password=') == 3  # login + register + confirm
+    # A failed registration comes back on the register panel with the typed values kept.
+    resp = post(client, "/register", {"full_name": "Sara", "email": "bad", "role": "Recruiter",
+                                      "password": "password123", "confirm_password": "password123"})
+    page = resp.data.decode()
+    assert 'data-mode="register"' in page and 'value="Sara"' in page
+    assert 'id="role-Recruiter" value="Recruiter" checked' in page
+    # A failed login comes back on the login panel.
+    page = post(client, "/login", {"email": "nobody@example.com", "password": "x"}).data.decode()
+    assert 'data-mode="login"' in page and 'value="nobody@example.com"' in page
