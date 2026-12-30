@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS resumes (
     file_type          TEXT    NOT NULL CHECK (file_type IN ('pdf', 'docx')),
     file_size          INTEGER NOT NULL,
     extracted_text     TEXT,
+    -- How the text was obtained: 'text' (PDF/DOCX text layer), 'gemini-ocr' or 'tesseract-ocr'
+    -- (scanned PDFs). NULL means a scanned PDF still waiting for OCR.
+    text_source        TEXT,
     parsed_json        TEXT,
     parsed_name        TEXT,
     parsed_email       TEXT,

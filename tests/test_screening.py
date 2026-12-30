@@ -102,7 +102,6 @@ def test_docx_resume(app, client, with_ai):
 @pytest.mark.parametrize("content,filename,message", [
     (b"plain text pretending to be a pdf" * 5, "resume.pdf", b"Only PDF and DOCX"),
     (make_pdf(), "resume.txt", b"Only PDF and DOCX"),
-    (make_pdf(text="Hi"), "resume.pdf", b"could not read enough text"),
     (b"", "resume.pdf", b"Only PDF and DOCX"),
 ])
 def test_upload_validation(app, client, with_ai, content, filename, message):

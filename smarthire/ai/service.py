@@ -8,7 +8,7 @@ import time
 from flask import current_app
 
 from . import prompts
-from .providers import LLMResponse, ProviderError, provider_chain
+from .providers import GeminiProvider, LLMResponse, ProviderError, build_provider, provider_chain
 
 logger = logging.getLogger(__name__)
 
@@ -136,3 +136,27 @@ def generate_feedback(resume_text: str, job: dict, missing: list[str]) -> tuple[
     if not result["strengths"] and not result["improvements"]:
         raise AIUnavailableError("The AI returned no feedback")
     return result, response
+
+
+def ocr_pdf_with_gemini(pdf_bytes: bytes) -> tuple[str, LLMResponse]:
+    """OCR a scanned PDF with Gemini, retrying rate limits. Groq cannot read PDFs, so on
+    failure the caller falls back to Tesseract on the server (services/ocr.py)."""
+    config = current_app.config
+    names = [n.strip().lower() for n in (config["AI_PRIMARY"], config["AI_FALLBACK"]) if n]
+    if "gemini" not in names:
+        raise AIUnavailableError("Gemini is not configured as an AI provider")
+    provider = build_provider("gemini", config)
+    assert isinstance(provider, GeminiProvider)
+    errors: list[str] = []
+    for attempt in range(config["AI_MAX_RETRIES"] + 1):
+        try:
+            response = provider.transcribe_pdf(pdf_bytes, prompts.OCR_PROMPT)
+            text = _FENCE.sub("", response.text or "").strip()
+            return text, response
+        except ProviderError as exc:
+            errors.append(f"gemini OCR: {exc}")
+            logger.warning("Gemini OCR failed (attempt %s): %s", attempt + 1, exc)
+            if not exc.retryable or attempt == config["AI_MAX_RETRIES"]:
+                break
+            time.sleep(min(2 ** attempt, 8))
+    raise AIUnavailableError("; ".join(errors))

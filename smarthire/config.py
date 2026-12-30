@@ -65,6 +65,10 @@ def load_config() -> dict:
         "AI_TIMEOUT_SECONDS": _int("AI_TIMEOUT_SECONDS", 30),
         "AI_MAX_RETRIES": _int("AI_MAX_RETRIES", 2),
         "MAX_ANALYSIS_ATTEMPTS": 5,
+        # OCR for scanned PDFs: Gemini reads the PDF first; Tesseract on the server is the fallback.
+        "OCR_ENABLED": _bool("OCR_ENABLED", True),
+        "OCR_MAX_PAGES": _int("OCR_MAX_PAGES", 3),
+        "TESSERACT_CMD": os.getenv("TESSERACT_CMD", ""),
         # "thread": analyse in a background thread (local PC).
         # "sync": analyse during the request (PythonAnywhere free tier, no background threads).
         "ANALYSIS_MODE": os.getenv("ANALYSIS_MODE", "thread"),

@@ -11,7 +11,7 @@ from ..security import RECRUITER, applicant_required, login_required, recruiter_
 from ..services import email as email_service
 from ..services import storage
 from ..services.analysis import schedule_analysis
-from ..services.resume_text import ResumeError, detect_type, extract_text
+from ..services.resume_text import ResumeError, detect_type, extract_text, has_enough_text
 
 bp = Blueprint("applications", __name__)
 
@@ -20,7 +20,7 @@ STATUSES = ("Pending", "Shortlisted", "Rejected", "On Hold")
 APPLICATION_SQL = (
     "SELECT a.*, j.title, j.company, j.recruiter_id, j.min_experience, u.full_name, u.email, "
     "r.parsed_name, r.parsed_email, r.parsed_phone, r.parsed_json, r.experience_years, r.original_filename, "
-    "r.stored_filename, r.file_type, r.extracted_text "
+    "r.stored_filename, r.file_type, r.extracted_text, r.text_source "
     "FROM applications a JOIN jobs j ON j.job_id = a.job_id JOIN users u ON u.user_id = a.applicant_id "
     "JOIN resumes r ON r.resume_id = a.resume_id"
 )
@@ -81,14 +81,20 @@ def apply(job_id: int):
     except ResumeError as exc:
         flash(str(exc), "danger")
         return back
+    scanned = not has_enough_text(text)
+    if scanned and not current_app.config["OCR_ENABLED"]:
+        flash("We could not read text from this PDF. Scanned resumes are not supported here; "
+              "please upload a text PDF or DOCX.", "danger")
+        return back
 
     stored = storage.save_resume(content, file_type)
     now = utcnow()
     try:
         resume_id = execute(
             "INSERT INTO resumes (applicant_id, original_filename, stored_filename, file_type, file_size, "
-            "extracted_text, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (g.user["user_id"], upload.filename[:255], stored, file_type, len(content), text, now),
+            "extracted_text, text_source, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (g.user["user_id"], upload.filename[:255], stored, file_type, len(content),
+             None if scanned else text, None if scanned else "text", now),
             commit=False,
         )
         application_id = execute(
@@ -107,7 +113,8 @@ def apply(job_id: int):
     # "Apply for Job" includes Send Email Notification and Parse/Score (use case diagram).
     email_service.notify_application_received(application_id)
     schedule_analysis([application_id])
-    flash("Application submitted. Your resume is being analysed.", "success")
+    flash("Application submitted. This looks like a scanned resume, so it is being read with OCR first."
+          if scanned else "Application submitted. Your resume is being analysed.", "success")
     return back
 
 

@@ -65,9 +65,26 @@ def init_schema(path: str) -> None:
         # WAL lets the background analysis write while pages read.
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        _migrate(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+# Columns added after the first release: (table, column, definition). CREATE TABLE IF NOT EXISTS
+# does not add columns to an existing table, so older databases get them here.
+MIGRATIONS = [
+    ("resumes", "text_source", "TEXT"),
+]
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, column, definition in MIGRATIONS:
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    # Resumes stored before OCR existed were all read from their text layer.
+    conn.execute("UPDATE resumes SET text_source = 'text' WHERE text_source IS NULL AND extracted_text IS NOT NULL")
 
 
 def json_list(raw: str | None) -> list:

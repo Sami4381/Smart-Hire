@@ -1,4 +1,5 @@
-"""The screening pipeline for one application: AI parsing (FR-05) then match scoring (FR-06).
+"""The screening pipeline for one application: OCR for scanned PDFs (if needed), AI parsing
+(FR-05), then match scoring (FR-06).
 
 Failures never lose an application (NFR-05): AI outages mark it `pending` for a later retry,
 any other error marks it `failed` with the reason, so nothing stays stuck in `running`.
@@ -13,6 +14,8 @@ from flask import current_app
 
 from ..ai import service as ai
 from ..db import execute, get_db, query, upsert_skills, utcnow
+from . import ocr, storage
+from .resume_text import has_enough_text
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +50,31 @@ def analyze_application(application_id: int, force: bool = False) -> str:
 
     try:
         app_row = query(
-            "SELECT a.*, r.extracted_text, j.title, j.description, j.min_experience "
+            "SELECT a.*, r.extracted_text, r.stored_filename, r.file_type, j.title, j.description, j.min_experience "
             "FROM applications a JOIN resumes r ON r.resume_id = a.resume_id "
             "JOIN jobs j ON j.job_id = a.job_id WHERE a.application_id = ?",
             (application_id,),
             one=True,
         )
-        if not app_row["extracted_text"]:
-            _finish(application_id, "failed", "The resume has no readable text")
-            return "failed"
+        resume_text = app_row["extracted_text"]
+        if not has_enough_text(resume_text):
+            if app_row["file_type"] != "pdf" or not current_app.config["OCR_ENABLED"]:
+                _finish(application_id, "failed", "The resume has no readable text")
+                return "failed"
+            # Scanned PDF: Gemini OCR first, Tesseract on the server as fallback.
+            pdf_bytes = storage.resume_path(app_row["stored_filename"]).read_bytes()
+            try:
+                resume_text, source = ocr.ocr_pdf(pdf_bytes)
+            except ocr.OCRUnavailable as exc:
+                _finish(application_id, "pending", f"OCR unavailable, will retry: {exc}")
+                return "pending"
+            if not has_enough_text(resume_text):
+                _finish(application_id, "failed",
+                        "This looks like a scanned resume, but OCR found no readable text. "
+                        "Please upload a clearer scan or a text PDF.")
+                return "failed"
+            execute("UPDATE resumes SET extracted_text = ?, text_source = ? WHERE resume_id = ?",
+                    (resume_text, source, app_row["resume_id"]))
         job = {"title": app_row["title"], "description": app_row["description"],
                "min_experience": app_row["min_experience"]}
         required = [r["skill_name"] for r in query(
@@ -63,8 +82,8 @@ def analyze_application(application_id: int, force: bool = False) -> str:
             (app_row["job_id"],),
         )]
 
-        parsed, _ = ai.parse_resume(app_row["extracted_text"])
-        score, response = ai.score_candidate(app_row["extracted_text"], job, required)
+        parsed, _ = ai.parse_resume(resume_text)
+        score, response = ai.score_candidate(resume_text, job, required)
 
         db = get_db()
         db.execute(

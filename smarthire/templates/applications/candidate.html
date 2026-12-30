@@ -87,6 +87,11 @@
         <dl class="row small mb-3">
           <dt class="col-5">Experience</dt><dd class="col-7">{{ '%.1f years'|format(a.experience_years) if a.experience_years is not none else '—' }}</dd>
           <dt class="col-5">File</dt><dd class="col-7 text-break">{{ a.original_filename }}</dd>
+          {% if a.text_source in ('gemini-ocr', 'tesseract-ocr') %}
+          <dt class="col-5">Text read by</dt>
+          <dd class="col-7"><span class="badge text-bg-info"><i class="bi bi-eye"></i> {{ 'Gemini OCR' if a.text_source == 'gemini-ocr' else 'Tesseract OCR' }}</span>
+            <div class="small text-secondary">Scanned resume; check the original if anything looks off.</div></dd>
+          {% endif %}
         </dl>
         <h3 class="h6 text-uppercase text-secondary">Skills</h3>
         <div class="mb-3">{{ skill_chips(skills, 'secondary') }}{% if not skills %}<span class="small text-secondary">Not parsed yet</span>{% endif %}</div>

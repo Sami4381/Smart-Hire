@@ -71,3 +71,10 @@ def feedback_prompt(resume_text: str, job: dict, missing: list[str]) -> str:
         f"Skills the screening found missing: {', '.join(missing) or 'none'}\n"
         f"Resume text:\n---\n{resume_text[:12000]}\n---"
     )
+
+
+OCR_PROMPT = (
+    "This PDF is a scanned resume. Transcribe all readable text exactly as written, in reading "
+    "order, as plain text. Keep line breaks between sections. Do not summarise, translate, add "
+    "headings or comment. If the document has no readable text, reply with nothing."
+)

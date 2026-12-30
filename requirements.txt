@@ -7,6 +7,13 @@ python-docx>=1.1       # DOCX text extraction
 reportlab>=4.0
 APScheduler>=3.10,<4   # only used when ENABLE_SCHEDULER=true (local PC)
 
+# OCR fallback for scanned PDFs when Gemini is unavailable. Also needs the Tesseract
+# program: already installed on PythonAnywhere; on Windows install it from
+# https://github.com/UB-Mannheim/tesseract/wiki (optional, Gemini OCR works without it).
+pypdfium2>=4.30        # renders PDF pages to images
+pytesseract>=0.3.10
+Pillow>=10.0
+
 # Optional, on your PC only: `pip install PyMuPDF` gives slightly better PDF text
 # extraction and is used automatically when installed. It is left out here because
 # recent versions pull in large extras (onnxruntime) that exceed PythonAnywhere's

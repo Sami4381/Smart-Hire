@@ -6,6 +6,8 @@ http(s)_proxy environment variables, which PythonAnywhere free accounts need.
 
 from dataclasses import dataclass
 
+import base64
+
 import requests
 
 
@@ -62,6 +64,28 @@ class GeminiProvider:
             text = data["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError, TypeError) as exc:
             raise ProviderError("gemini returned no answer") from exc
+        return LLMResponse(text, self.name, self.model)
+
+
+    def transcribe_pdf(self, pdf_bytes: bytes, prompt: str) -> LLMResponse:
+        """OCR: Gemini reads the PDF itself (including scanned pages) and returns plain text."""
+        if not self.api_key:
+            raise ProviderError("GEMINI_API_KEY is not set", retryable=False)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        payload = {
+            "contents": [{"role": "user", "parts": [
+                {"inline_data": {"mime_type": "application/pdf",
+                                 "data": base64.b64encode(pdf_bytes).decode("ascii")}},
+                {"text": prompt},
+            ]}],
+            "generationConfig": {"temperature": 0},
+        }
+        data = _post(url, payload, {"x-goog-api-key": self.api_key}, max(self.timeout, 60), self.name)
+        try:
+            parts = data["candidates"][0]["content"].get("parts", [])
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError("gemini returned no answer") from exc
+        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
         return LLMResponse(text, self.name, self.model)
 
 

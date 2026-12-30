@@ -20,10 +20,10 @@ smarthire/
   ai/                blueprint + providers (Gemini, Groq, Ollama), prompts, retry/fallback service
   reports/           blueprint: CSV and PDF export
   dashboard/         blueprint: statistics
-  services/          resume_text, analysis pipeline, email, reports, storage, scheduler
+  services/          resume_text, ocr, analysis pipeline, email, reports, storage, scheduler
   templates/         Jinja2 + Bootstrap 5 pages
   static/            style.css, app.js
-tests/               pytest suite: 35 tests covering FR-01 to FR-15
+tests/               pytest suite: 45 tests covering FR-01 to FR-15 and OCR
 wsgi.py              entry point (local run and PythonAnywhere)
 ```
 
@@ -52,6 +52,16 @@ Free API keys:
 
 - Gemini: https://aistudio.google.com/apikey
 - Groq: https://console.groq.com/keys
+
+## Scanned resumes (OCR)
+
+A PDF with no text layer (a scan or a phone photo saved as PDF) is accepted and read with OCR before the AI parses it:
+
+1. **Gemini** reads the PDF directly, since it understands scanned pages. This uses your existing `GEMINI_API_KEY`.
+2. If Gemini is unavailable (no key, rate limit or outage) or finds no text, **Tesseract** runs on the server. `pypdfium2` renders the first `OCR_MAX_PAGES` pages, and `pytesseract` reads them.
+3. If neither engine can run, the application stays *Waiting for AI* and the daily retry tries again. If both run but find no text, the applicant is asked for a clearer scan.
+
+Tesseract is already installed on PythonAnywhere. On Windows it is optional: install it from https://github.com/UB-Mannheim/tesseract/wiki and, if it isn't on PATH, set `TESSERACT_CMD` in `.env`. The recruiter's candidate page shows "Text read by Gemini OCR / Tesseract OCR" for scanned resumes. Set `OCR_ENABLED=false` to reject scanned PDFs instead.
 
 ## Tests
 
@@ -143,7 +153,7 @@ If `requirements.txt` changes, the workflow shows a warning. Then run `pip insta
 | FR-01 user management | `auth/routes.py`, `security.py` |
 | FR-02 job management | `jobs/routes.py` |
 | FR-03 apply with upload | `applications/routes.py::apply` |
-| FR-04 text extraction | `services/resume_text.py` |
+| FR-04 text extraction | `services/resume_text.py`; scanned PDFs via `services/ocr.py` (Gemini OCR, Tesseract fallback) |
 | FR-05 AI parsing, FR-06 match score | `services/analysis.py`, `ai/service.py`, `ai/prompts.py` |
 | FR-07 ranking and filters | `applications/routes.py::ranked` |
 | FR-08 status changes | `applications/routes.py::update_status`, `templates/applications/mine.html` |
@@ -155,6 +165,6 @@ If `requirements.txt` changes, the workflow shows a warning. Then run `pip insta
 | FR-14 dashboard | `dashboard/routes.py` |
 | FR-15 validation, retry, fallback | `services/resume_text.py::detect_type`, `ai/service.py::call_ai`, `services/analysis.py::retry_pending` |
 | NFR-02 security | salted hashes, role guards, CSRF tokens, parameterised SQL, rate limit, secrets in `.env` |
-| NFR-03 privacy | owner/recruiter-only access, only resume text sent to AI, account deletion removes files |
+| NFR-03 privacy | owner/recruiter-only access, only resume text sent to AI (a scanned PDF is sent to Gemini once for OCR), account deletion removes files |
 | NFR-06 fairness | `FAIRNESS_RULE` in every prompt; a score without a justification is rejected |
 | NFR-08 maintainability | six Flask blueprints, comments, this README, Git |

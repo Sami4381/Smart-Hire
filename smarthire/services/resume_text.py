@@ -1,10 +1,13 @@
 """FR-04 text extraction from PDF (PyMuPDF) and DOCX (python-docx) resumes.
 
 If PyMuPDF is not installed, pypdf is used as a fallback so the app still runs.
+A PDF with (almost) no text layer is a scanned resume: it is accepted and read later
+by OCR (services/ocr.py). A DOCX without text is rejected.
 """
 
 import io
 
+MIN_TEXT_LENGTH = 40
 PDF_MAGIC = b"%PDF"
 ZIP_MAGIC = b"PK\x03\x04"  # DOCX files are ZIP archives
 
@@ -23,13 +26,16 @@ def detect_type(content: bytes, filename: str) -> str:
     raise ResumeError("Only PDF and DOCX resumes are accepted.")
 
 
+def has_enough_text(text: str | None) -> bool:
+    return bool(text) and len(text) >= MIN_TEXT_LENGTH
+
+
 def extract_text(content: bytes, file_type: str) -> str:
+    """Return the cleaned text layer. For a scanned PDF this may be empty (OCR happens later)."""
     raw = _extract_pdf(content) if file_type == "pdf" else _extract_docx(content)
     text = "\n".join(line.strip() for line in raw.splitlines() if line.strip())
-    if len(text) < 40:
-        raise ResumeError(
-            "We could not read enough text from this resume. Scanned or image-only PDFs are not supported."
-        )
+    if file_type == "docx" and not has_enough_text(text):
+        raise ResumeError("We could not read enough text from this DOCX resume.")
     return text
 
 
