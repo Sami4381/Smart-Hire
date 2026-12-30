@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2 # to see whether requirements.txt changed
+          fetch-depth: 0 # full history, to upload only files changed since the last deploy
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,4 +50,6 @@ jobs:
           PA_HOST: ${{ vars.PA_HOST }}         # optional, default www.pythonanywhere.com
           PA_APP_DIR: ${{ vars.PA_APP_DIR }}   # optional, default /home/<username>/smarthire
           PA_DOMAIN: ${{ vars.PA_DOMAIN }}     # optional, default <username>.pythonanywhere.com
+          # Manual "Run workflow" re-uploads every file; pushes upload only what changed.
+          FULL_DEPLOY: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: python scripts/deploy_pythonanywhere.py

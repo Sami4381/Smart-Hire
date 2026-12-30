@@ -121,7 +121,7 @@ Free-tier notes for the report's limitations section:
 `.github/workflows/deploy.yml` runs on every push to `main`:
 
 1. **Test:** the pytest suite runs on Python 3.10 and 3.12.
-2. **Deploy:** only if every test passes, `scripts/deploy_pythonanywhere.py` uploads the app files through the PythonAnywhere API and reloads the website. `.env`, the database and uploaded resumes on PythonAnywhere are never touched.
+2. **Deploy:** only if every test passes, `scripts/deploy_pythonanywhere.py` uploads the files changed since the last successful deploy through the PythonAnywhere API and reloads the website. It waits and retries when the API rate limit is hit. **Run workflow** on the Actions tab re-uploads every file. `.env`, the database and uploaded resumes on PythonAnywhere are never touched.
 
 One-time setup:
 
